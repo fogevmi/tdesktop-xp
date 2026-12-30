@@ -14,6 +14,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "dialogs/ui/dialogs_message_view.h"
 #include "dialogs/ui/dialogs_video_userpic.h"
 #include "dialogs/dialogs_indexed_list.h"
+#include "dialogs/dialogs_main_list.h"
 #include "dialogs/dialogs_row.h"
 #include "dialogs/dialogs_community_requestable_list.h"
 #include "dialogs/dialogs_widget.h"
@@ -63,6 +64,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_send_action.h"
 #include "base/unixtime.h"
 #include "base/options.h"
+#include "base/timer_rpl.h"
+#include "mtproto/mtp_instance.h"
 #include "lang/lang_keys.h"
 #include "lottie/lottie_icon.h"
 #include "settings/settings_common.h"
@@ -378,6 +381,12 @@ InnerWidget::InnerWidget(
 	}, lifetime());
 
 	setupOnlineStatusCheck();
+
+	base::timer_each(
+		15 * crl::time(1000)
+	) | rpl::on_next([=] {
+		logDiagState();
+	}, lifetime());
 
 	rpl::merge(
 		session().data().chatsListChanges(),
@@ -998,7 +1007,35 @@ void InnerWidget::showSavedSublists() {
 	}
 }
 
+void InnerWidget::logDiagState() {
+	const auto data = &session().data();
+	LOG(("Diag: list alive, state %1, empty %2, shown %3, main %4, "
+		"loaded %5, contacts %6, inited %7, folder %8"
+		).arg(int(_state)
+		).arg(int(_emptyState)
+		).arg(_shownList->size()
+		).arg(data->chatsList()->indexed()->size()
+		).arg(data->chatsListLoaded() ? 1 : 0
+		).arg(data->contactsLoaded().current() ? 1 : 0
+		).arg(_geometryInited ? 1 : 0
+		).arg(_openedFolder ? 1 : 0));
+	LOG(("Diag: list view, tab %1, tabs %2, unread %3, label %4, "
+		"visible %5, size %6x%7, paints %8, net %9"
+		).arg(_filterId
+		).arg(int(data->chatsFilters().list().size())
+		).arg(data->unreadBadge()
+		).arg((_empty && !_empty->isHidden()) ? 1 : 0
+		).arg(isVisible() ? 1 : 0
+		).arg(width()
+		).arg(height()
+		).arg(_diagPaints
+		).arg(session().mtp().dcstate()));
+	_diagPaints = 0;
+}
+
 void InnerWidget::paintEvent(QPaintEvent *e) {
+	++_diagPaints;
+
 	Painter p(this);
 
 	p.setInactive(
@@ -4960,6 +4997,13 @@ void InnerWidget::refreshEmpty() {
 		: (_filterId > 0) && data->chatsList()->loaded()
 		? EmptyState::EmptyFolder
 		: EmptyState::Loading;
+	if (state != _emptyState) {
+		LOG(("Diag: list empty state %1 -> %2, shown %3, tab %4"
+			).arg(int(_emptyState)
+			).arg(int(state)
+			).arg(_shownList->size()
+			).arg(_filterId));
+	}
 	if (state == EmptyState::None) {
 		_emptyState = state;
 		_empty.destroy();

@@ -34,23 +34,17 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace {
 
-rpl::producer<TextWithEntities> Text1() {
-	return tr::lng_about_text1(
-		lt_api_link,
-		tr::lng_about_text1_api(tr::url(u"https://core.telegram.org/api"_q)),
-		tr::marked);
-}
-
 rpl::producer<TextWithEntities> Text2() {
+	// Fokigram: the GPL wants the source of this very build.
 	return tr::lng_about_text2(
 		lt_gpl_link,
 		rpl::single(tr::link(
 			"GNU GPL",
-			"https://github.com/telegramdesktop/tdesktop/blob/master/LICENSE")),
+			"https://github.com/fogevmi/tdesktop-xp/blob/fokigram/LICENSE")),
 		lt_github_link,
 		rpl::single(tr::link(
 			"GitHub",
-			"https://github.com/telegramdesktop/tdesktop")),
+			"https://github.com/fogevmi/tdesktop-xp")),
 		tr::marked);
 }
 
@@ -62,10 +56,10 @@ rpl::producer<TextWithEntities> Text3() {
 }
 
 rpl::producer<TextWithEntities> XpText() {
-	// XP walk: the paragraph below this one calls the app "official free
-	// messaging" - this build is not that, so say what it is first. Hardcoded
-	// instead of a lang key on purpose: a downloaded langpack overrides every
-	// key it knows, and would quietly put the official wording back.
+	// XP walk: hardcoded instead of a lang key on purpose: a downloaded
+	// langpack overrides every key it knows, and would quietly put the official
+	// wording back. Fokigram: the upstream "official free messaging app"
+	// paragraph (lng_about_text1) is not shown.
 	return rpl::single(TextWithEntities{
 		u"Fokigram: an unofficial client for Windows XP, based on Forkgram XP "
 		"(github.com/forkgram/tdesktop-xp). Not affiliated with Telegram."_q });
@@ -134,7 +128,6 @@ void AboutBox(not_null<Ui::GenericBox*> box) {
 	};
 
 	addText(XpText());
-	addText(Text1());
 	addText(Text2());
 	addText(Text3());
 

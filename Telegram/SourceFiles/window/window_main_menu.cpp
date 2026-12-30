@@ -385,7 +385,7 @@ MainMenu::MainMenu(
 
 	_telegram->setMarkedText(tr::link(
 		AppName.utf16(),
-		u"https://desktop.telegram.org"_q));
+		u"https://github.com/fogevmi/tdesktop-xp"_q));
 	_telegram->setLinksTrusted();
 	_version->setMarkedText(
 		tr::link(

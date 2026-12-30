@@ -348,6 +348,9 @@ private:
 
 	Main::Session &session() const;
 
+	// Fokigram: a snapshot of the chat list for log.txt, numbers only.
+	void logDiagState();
+
 	void dialogRowReplaced(Row *oldRow, Row *newRow);
 
 	void setState(WidgetState state);
@@ -826,6 +829,8 @@ private:
 	base::Timer _freezeTimer;
 	float64 _narrowRatio = 0.;
 	bool _geometryInited = false;
+
+	int _diagPaints = 0; // Fokigram: paint events between two snapshots.
 
 	Data::SavedMessages *_savedSublists = nullptr;
 

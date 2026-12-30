@@ -65,6 +65,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_chat_filters.h"
 #include "data/data_histories.h"
 #include "data/data_history_messages.h"
+#include "dialogs/dialogs_main_list.h"
+#include "dialogs/dialogs_indexed_list.h"
 #include "core/core_cloud_password.h"
 #include "core/application.h"
 #include "base/unixtime.h"
@@ -929,6 +931,10 @@ void ApiWrap::requestMoreDialogs(Data::Folder *folder) {
 	const auto flags = MTPmessages_GetDialogs::Flag::f_exclude_pinned
 		| MTPmessages_GetDialogs::Flag::f_folder_id;
 	const auto hash = uint64(0);
+	LOG(("Diag: dialogs request, folder %1, offset date %2, limit %3"
+		).arg(folder ? folder->id() : 0
+		).arg(state->offsetDate
+		).arg(loadCount));
 	state->requestId = request(MTPmessages_GetDialogs(
 		MTP_flags(flags),
 		MTP_int(folder ? folder->id() : 0),
@@ -968,6 +974,13 @@ void ApiWrap::requestMoreDialogs(Data::Folder *folder) {
 				data.vmessages().v,
 				data.vdialogs().v,
 				count);
+			LOG(("Diag: dialogs response, folder %1, received %2, total %3, "
+				"in list %4, loaded %5"
+				).arg(folder ? folder->id() : 0
+				).arg(data.vdialogs().v.size()
+				).arg(count
+				).arg(_session->data().chatsList(folder)->indexed()->size()
+				).arg(_session->data().chatsListLoaded(folder) ? 1 : 0));
 		});
 
 		if (!folder
@@ -976,7 +989,11 @@ void ApiWrap::requestMoreDialogs(Data::Folder *folder) {
 		}
 		requestMoreDialogsIfNeeded();
 		_session->data().chatsListChanged(folder);
-	}).fail([=] {
+	}).fail([=](const MTP::Error &error) {
+		LOG(("Diag: dialogs failed, folder %1, code %2, type %3"
+			).arg(folder ? folder->id() : 0
+			).arg(error.code()
+			).arg(error.type()));
 		dialogsLoadState(folder)->requestId = 0;
 	}).send();
 
@@ -1109,6 +1126,7 @@ void ApiWrap::requestPinnedDialogs(Data::Folder *folder) {
 			dialogsLoadFinish(folder);
 		}
 	};
+	LOG(("Diag: pinned request, folder %1").arg(folder ? folder->id() : 0));
 	state->pinnedRequestId = request(MTPmessages_GetPinnedDialogs(
 		MTP_int(folder ? folder->id() : 0)
 	)).done([=](const MTPmessages_PeerDialogs &result) {
@@ -1123,8 +1141,16 @@ void ApiWrap::requestPinnedDialogs(Data::Folder *folder) {
 				data.vdialogs().v);
 			_session->data().chatsListChanged(folder);
 			_session->data().notifyPinnedDialogsOrderUpdated();
+			LOG(("Diag: pinned response, folder %1, received %2, in list %3"
+				).arg(folder ? folder->id() : 0
+				).arg(data.vdialogs().v.size()
+				).arg(_session->data().chatsList(folder)->indexed()->size()));
 		});
-	}).fail([=] {
+	}).fail([=](const MTP::Error &error) {
+		LOG(("Diag: pinned failed, folder %1, code %2, type %3"
+			).arg(folder ? folder->id() : 0
+			).arg(error.code()
+			).arg(error.type()));
 		finalize();
 	}).send();
 }

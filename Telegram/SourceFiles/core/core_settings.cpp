@@ -1712,20 +1712,20 @@ void Settings::resetOnLastLogout() {
 
 	_noWarningExtensions.clear();
 	_ipRevealWarning = true;
-	_loopAnimatedStickers = true;
+	_loopAnimatedStickers = false; // Fokigram: low-RAM default.
 	_largeEmoji = true;
 	_replaceEmoji = true;
 	_systemTextReplace = true;
 	_suggestEmoji = true;
 	_suggestStickersByEmoji = true;
 	_suggestAnimatedEmoji = true;
-	_spellcheckerEnabled = true;
+	_spellcheckerEnabled = false; // Fokigram: low-RAM default.
 	_videoPlaybackSpeed = PlaybackSpeed();
 	_voicePlaybackSpeed = PlaybackSpeed();
 	_audioPlaybackSpeed = PlaybackSpeed();
 	//_videoPipGeometry = QByteArray();
 	_dictionariesEnabled = std::vector<int>();
-	_autoDownloadDictionaries = true;
+	_autoDownloadDictionaries = false; // Fokigram.
 	_mainMenuAccountsShown = true;
 	_tabbedSelectorSectionEnabled = false; // per-window
 	_floatPlayerColumn = Window::Column::Second; // per-window
