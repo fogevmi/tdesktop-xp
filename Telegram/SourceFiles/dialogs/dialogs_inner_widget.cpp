@@ -66,6 +66,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/options.h"
 #include "base/timer_rpl.h"
 #include "mtproto/mtp_instance.h"
+#ifdef Q_OS_WIN
+#include "platform/win/memory_usage_win.h"
+#endif // Q_OS_WIN
 #include "lang/lang_keys.h"
 #include "lottie/lottie_icon.h"
 #include "settings/settings_common.h"
@@ -1030,6 +1033,9 @@ void InnerWidget::logDiagState() {
 		).arg(height()
 		).arg(_diagPaints
 		).arg(session().mtp().dcstate()));
+#ifdef Q_OS_WIN
+	LOG(("Diag: memory MB, %1").arg(Platform::MemoryUsageForLog()));
+#endif // Q_OS_WIN
 	_diagPaints = 0;
 }
 

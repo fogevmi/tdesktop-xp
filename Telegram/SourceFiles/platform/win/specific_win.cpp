@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #endif
 
 #include "platform/win/specific_win.h"
+#include "platform/win/memory_usage_win.h"
 
 #include "platform/win/main_window_win.h"
 #include "platform/win/notifications_manager_win.h"
@@ -513,6 +514,37 @@ void WriteCrashDumpDetails() {
 			<< " MB (current)\n";
 	}
 #endif // TDESKTOP_DISABLE_CRASH_REPORTS
+}
+
+QString MemoryUsageForLog() {
+	using Method = BOOL(WINAPI*)(HANDLE, PPROCESS_MEMORY_COUNTERS, DWORD);
+	static const auto method = [] {
+		const auto library = ::LoadLibraryW(L"psapi.dll");
+		return library
+			? reinterpret_cast<Method>(
+				::GetProcAddress(library, "GetProcessMemoryInfo"))
+			: nullptr;
+	}();
+
+	auto process = PROCESS_MEMORY_COUNTERS{ 0 };
+	if (method) {
+		method(::GetCurrentProcess(), &process, sizeof(process));
+	}
+	auto machine = MEMORYSTATUSEX{ 0 };
+	machine.dwLength = sizeof(machine);
+	::GlobalMemoryStatusEx(&machine);
+
+	const auto mb = [](uint64 bytes) {
+		return int(bytes / (1024 * 1024));
+	};
+	return u"used %1, peak %2, private %3, "
+		"free RAM %4 of %5, free commit %6"_q
+		.arg(mb(process.WorkingSetSize))
+		.arg(mb(process.PeakWorkingSetSize))
+		.arg(mb(process.PagefileUsage))
+		.arg(mb(machine.ullAvailPhys))
+		.arg(mb(machine.ullTotalPhys))
+		.arg(mb(machine.ullAvailPageFile));
 }
 
 void SetWindowPriority(not_null<QWidget*> window, uint32 priority) {
